@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zenx Admin Panel</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 14px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #1a0016 0%, #0b0010 50%, #05000a 100%);
+    color: #f3f4f6; min-height: 100vh;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 {
+    text-align: center; font-size: 22px; margin: 6px 0 14px;
+    background: linear-gradient(90deg, #E61D62, #FF77A9, #9B59B6);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    font-weight: 800; letter-spacing: 0.5px;
+  }
+  .card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(230,29,98,0.45);
+    border-radius: 18px; padding: 16px; margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    backdrop-filter: blur(8px);
+  }
+  label { display: block; font-size: 13px; color: #f9a8d4; margin: 10px 0 5px; font-weight: 600; }
+  input[type="text"], input[type="password"], input[type="url"], input[type="date"] {
+    width: 100%; padding: 12px 13px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(0,0,0,0.45); color: #fff; font-size: 15px; outline: none;
+  }
+  input:focus { border-color: #E61D62; box-shadow: 0 0 0 2px rgba(230,29,98,0.25); }
+  .row { display: flex; gap: 8px; margin-top: 14px; }
+  button {
+    border: none; border-radius: 12px; padding: 12px 14px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    color: #fff; flex: 1; transition: transform .08s, opacity .2s;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(90deg, #E61D62, #9B59B6); }
+  .btn-secondary { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); }
+  .btn-danger { background: linear-gradient(90deg, #dc2626, #991b1b); }
+  .btn-small { padding: 7px 10px; font-size: 12px; border-radius: 9px; flex: none; }
+  .status {
+    text-align: center; font-size: 13px; padding: 9px; border-radius: 11px;
+    margin-bottom: 12px; background: rgba(255,255,255,0.08); display: none;
+  }
+  .status.ok { display: block; background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }
+  .status.err { display: block; background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+  .hidden { display: none !important; }
+  .search { margin-bottom: 12px; }
+  .user-item {
+    background: rgba(0,0,0,0.42);
+    border: 1px solid rgba(230,29,98,0.35);
+    border-radius: 14px; padding: 12px; margin-bottom: 10px;
+  }
+  .user-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .uname { font-weight: 800; font-size: 16px; color: #ff8fb8; }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 99px; font-weight: 700;
+    background: rgba(34,197,94,0.22); color: #86efac;
+  }
+  .badge.expired { background: rgba(239,68,68,0.22); color: #fca5a5; }
+  .meta { font-size: 13px; color: #d1d5db; margin: 3px 0; word-break: break-all; }
+  .meta b { color: #f9a8d4; }
+  .item-actions { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+  .empty { text-align: center; color: #9ca3af; padding: 16px; font-size: 14px; }
+  .note { font-size: 12px; color: #fca5a5; margin-top: 10px; line-height: 1.5; }
+  .top-actions { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔐 ZENX ADMIN PANEL</h1>
+
+  <div id="status" class="status"></div>
+
+  <!-- Firebase URL Setup -->
+  <div class="card" id="setupCard">
+    <label>Firebase Realtime Database URL</label>
+    <input type="url" id="dbUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com">
+    <div class="row">
+      <button class="btn-primary" onclick="saveUrl()">Save URL & Connect</button>
+    </div>
+    <div class="note">
+      Firebase Console → Realtime Database → Data থেকে তোমার URL কপি করে এখানে বসাও।
+      Rules-এ <b>".read": true, ".write": true</b> (test mode) থাকতে হবে।
+    </div>
+  </div>
+
+  <!-- Main Panel -->
+  <div id="mainPanel" class="hidden">
+    <div class="card">
+      <label>Username</label>
+      <input type="text" id="username" placeholder="যেমন: zenx">
+      <label>Password</label>
+      <input type="text" id="password" placeholder="যেমন: 1234">
+      <label>Expiry Date (খালি রাখলে মেয়াদ নেই)</label>
+      <input type="date" id="expiry">
+      <label>Device ID (ফোনের Android ID)</label>
+      <input type="text" id="deviceId" placeholder="Get key থেকে কপি করে বসাও">
+      <div class="row">
+        <button class="btn-primary" onclick="saveUser()">Add / Update</button>
+        <button class="btn-secondary" onclick="clearForm()">Clear</button>
+      </div>
+      <div class="row">
+        <button class="btn-danger" onclick="deleteByUsername()">Delete by Username</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="top-actions">
+        <button class="btn-secondary btn-small" onclick="loadUsers()">🔄 Refresh</button>
+        <button class="btn-secondary btn-small" onclick="copyAllJson()">📋 Copy JSON</button>
+        <button class="btn-secondary btn-small" onclick="changeUrl()">⚙️ Change URL</button>
+      </div>
+      <input type="text" class="search" id="searchBox" placeholder="🔍 ইউজার খুঁজো..." oninput="renderUsers()">
+      <div id="userList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let DB_URL = localStorage.getItem('zenx_db_url') || '';
+  let users = [];
+
+  function showStatus(msg, ok = true) {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = 'status ' + (ok ? 'ok' : 'err');
+    clearTimeout(window._stTimer);
+    window._stTimer = setTimeout(() => { el.className = 'status'; }, 3500);
+  }
+
+  function saveUrl() {
+    let url = document.getElementById('dbUrlInput').value.trim();
+    if (!url) return showStatus('URL দিন', false);
+    if (!url.startsWith('http')) return showStatus('URL https:// দিয়ে শুরু হতে হবে', false);
+    url = url.replace(/\/+$/, '');
+    DB_URL = url;
+    localStorage.setItem('zenx_db_url', DB_URL);
+    showStatus('URL সেভ হয়েছে ✅');
+    openMain();
+  }
+
+  function changeUrl() {
+    document.getElementById('mainPanel').classList.add('hidden');
+    document.getElementById('setupCard').classList.remove('hidden');
+    document.getElementById('dbUrlInput').value = DB_URL;
+  }
+
+  function openMain() {
+    document.getElementById('setupCard').classList.add('hidden');
+    document.getElementById('mainPanel').classList.remove('hidden');
+    loadUsers();
+  }
+
+  async function loadUsers() {
+    if (!DB_URL) return;
+    try {
+      const res = await fetch(DB_URL + '/logins.json');
+      const data = await res.json();
+      let list = [];
+      if (Array.isArray(data)) {
+        list = data.filter(Boolean);
+      } else if (data && typeof data === 'object') {
+        list = Object.values(data).filter(Boolean);
+      }
+      users = list.map(u => ({
+        username: u.username || '',
+        password: u.password || '',
+        expiry: u.expiry || '',
+        device_id: u.device_id || u.deviceId || u['Device Id'] || ''
+      }));
+      renderUsers();
+    } catch (e) {
+      showStatus('Load error: ' + e.message, false);
+    }
+  }
+
+  async function pushUsers(list, okMsg) {
+    try {
+      const res = await fetch(DB_URL + '/logins.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(list)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      showStatus(okMsg + ' ✅');
+      await loadUsers();
+    } catch (e) {
+      showStatus('Save error: ' + e.message, false);
+    }
+  }
+
+  async function saveUser() {
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value.trim();
+    const e = document.getElementById('expiry').value.trim();
+    const d = document.getElementById('deviceId').value.trim();
+
+    if (!u || !p) return showStatus('Username ও Password দিন', false);
+
+    let updated = false;
+    const list = users.map(x => ({ ...x }));
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].username === u) {
+        list[i] = { username: u, password: p, expiry: e, device_id: d };
+        updated = true;
+        break;
+      }
+    }
+    if (!updated) list.push({ username: u, password: p, expiry: e, device_id: d });
+
+    await pushUsers(list, updated ? 'Updated: ' + u : 'Added: ' + u);
+    clearForm();
+  }
+
+  async function deleteByUsername() {
+    const u = document.getElementById('username').value.trim();
+    if (!u) return showStatus('কোন username মুছবে সেটা লিখো', false);
+    if (!confirm('"' + u + '" মুছে ফেলবে?')) return;
+    const list = users.filter(x => x.username !== u);
+    if (list.length === users.length) return showStatus('User পাওয়া যায়নি: ' + u, false);
+    await pushUsers(list, 'Deleted: ' + u);
+    clearForm();
+  }
+
+  async function deleteUser(u) {
+    if (!confirm('"' + u + '" মুছে ফেলবে?')) return;
+    const list = users.filter(x => x.username !== u);
+    await pushUsers(list, 'Deleted: ' + u);
+  }
+
+  function editUser(u) {
+    document.getElementById('username').value = u.username;
+    document.getElementById('password').value = u.password;
+    document.getElementById('expiry').value = u.expiry || '';
+    document.getElementById('deviceId').value = u.device_id || '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showStatus('এডিট করতে পারো: ' + u.username);
+  }
+
+  function clearForm() {
+    document.getElementById('username').value = '';
+    document.getElementById('password').value = '';
+    document.getElementById('expiry').value = '';
+    document.getElementById('deviceId').value = '';
+  }
+
+  function isExpired(ymd) {
+    if (!ymd) return false;
+    const today = new Date().toISOString().slice(0, 10);
+    return today > ymd;
+  }
+
+  function renderUsers() {
+    const q = (document.getElementById('searchBox').value || '').toLowerCase();
+    const box = document.getElementById('userList');
+    const filtered = users.filter(u => u.username.toLowerCase().includes(q));
+    if (!filtered.length) {
+      box.innerHTML = '<div class="empty">কোনো ইউজার নেই</div>';
+      return;
+    }
+    box.innerHTML = filtered.map(u => {
+      const exp = isExpired(u.expiry);
+      return `
+        <div class="user-item">
+          <div class="user-head">
+            <span class="uname">👤 ${esc(u.username)}</span>
+            <span class="badge ${exp ? 'expired' : ''}">${exp ? 'EXPIRED' : (u.expiry || 'No Expiry')}</span>
+          </div>
+          <div class="meta"><b>Pass:</b> ${esc(u.password)}</div>
+          <div class="meta"><b>Device:</b> ${esc(u.device_id || '(খালি)')}</div>
+          <div class="item-actions">
+            <button class="btn-secondary btn-small" onclick='editUser(${JSON.stringify(u)})'>✏️ Edit</button>
+            <button class="btn-secondary btn-small" onclick="copyText('${escAttr(u.device_id)}')">📋 Copy ID</button>
+            <button class="btn-danger btn-small" onclick="deleteUser('${escAttr(u.username)}')">🗑️ Delete</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+  function escAttr(s) { return esc(s).replace(/'/g, "\\'"); }
+
+  function copyText(t) {
+    if (!t) return showStatus('কপি করার কিছু নেই', false);
+    navigator.clipboard.writeText(t)
+      .then(() => showStatus('কপি হয়েছে ✅'))
+      .catch(() => showStatus('কপি ব্যর্থ', false));
+  }
+
+  function copyAllJson() {
+    const json = JSON.stringify(users, null, 2);
+    navigator.clipboard.writeText(json)
+      .then(() => showStatus('পুরো JSON কপি হয়েছে ✅'))
+      .catch(() => showStatus('কপি ব্যর্থ', false));
+  }
+
+  // Init
+  window.onload = () => {
+    if (DB_URL) {
+      document.getElementById('dbUrlInput').value = DB_URL;
+      openMain();
+    }
+  };
+</script>
+</body>
+</html>
